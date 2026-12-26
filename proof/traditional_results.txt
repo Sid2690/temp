@@ -1,0 +1,6 @@
+[D256] MKL us per input: float32 one-at-a-time 21.3, batch 256 1.5 | float64 one-at-a-time 26.3, batch 256 2.6
+[D512] MKL us per input: float32 one-at-a-time 33.1, batch 256 4.7 | float64 one-at-a-time 100.7, batch 256 9.4
+[D1024] MKL us per input: float32 one-at-a-time 192.5, batch 256 15.6 | float64 one-at-a-time 354.2, batch 256 30.8
+[G1024] MKL us per input: float32 one-at-a-time 203.3, batch 256 15.6 | float64 one-at-a-time 347.7, batch 256 31.9
+[D2048] MKL us per input: float32 one-at-a-time 610.7, batch 256 60.8 | float64 one-at-a-time 1272.9, batch 256 119.1
+[G2048] MKL us per input: float32 one-at-a-time 552.2, batch 256 58.4 | float64 one-at-a-time 1220.9, batch 256 118.0

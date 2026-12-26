@@ -1,0 +1,2 @@
+[G1024] 58000 test inputs, 59,392,000 neurons checked, 47,022,202 proven off, WRONG PROOFS 0, changed predictions 0, output gap 0.0e+00
+[G2048] 58000 test inputs, 118,784,000 neurons checked, 108,378,107 proven off, WRONG PROOFS 0, changed predictions 0, output gap 0.0e+00

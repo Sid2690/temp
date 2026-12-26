@@ -1,0 +1,16 @@
+  [G1024] epoch 11 272s | acc 92.73% | on 15.7/6.6% | computed 100.0/21.8% | mults 68k of 1111k = 16.4x fewer | blocks computed 75.7% | wrong skips 0
+[G1024] 511s VAL r=[0, 16] | acc 94.94% | on 16.2/6.4% | computed 100.0/20.8% | mults 67k of 1111k = 16.6x fewer | blocks computed 73.8% | wrong skips 0
+[G1024] VAL r=[0, 8] | acc 94.94% | on 16.2/6.4% | computed 100.0/29.0% | mults 71k of 1111k = 15.6x fewer | blocks computed 84.8% | wrong skips 0
+[G1024] VAL r=[0, 32] | acc 94.94% | on 16.2/6.4% | computed 100.0/18.5% | mults 82k of 1111k = 13.5x fewer | blocks computed 70.8% | wrong skips 0
+  [D256] epoch 11 26s | acc 90.03% | on 49.2/50.6% | computed 100.0/98.9% | mults 42k of 81k = 1.9x fewer | blocks computed 100.0% | wrong skips 0
+[D256] 47s VAL r=[0, 16] | acc 92.32% | on 49.5/50.1% | computed 100.0/98.8% | mults 42k of 81k = 1.9x fewer | blocks computed 100.0% | wrong skips 0
+  [D512] epoch 11 55s | acc 92.16% | on 40.9/24.9% | computed 100.0/98.2% | mults 124k of 293k = 2.4x fewer | blocks computed 100.0% | wrong skips 0
+[D512] 102s VAL r=[0, 16] | acc 94.38% | on 41.7/25.4% | computed 100.0/98.1% | mults 126k of 293k = 2.3x fewer | blocks computed 100.0% | wrong skips 0
+  [D1024] epoch 11 174s | acc 93.33% | on 32.8/11.1% | computed 100.0/97.5% | mults 371k of 1111k = 3.0x fewer | blocks computed 100.0% | wrong skips 0
+[D1024] 330s VAL r=[0, 16] | acc 95.37% | on 34.2/11.4% | computed 100.0/97.3% | mults 384k of 1111k = 2.9x fewer | blocks computed 100.0% | wrong skips 0
+  [G2048] epoch 7 747s | acc 92.62% | on 20.8/2.6% | computed 100.0/9.4% | mults 186k of 4319k = 23.3x fewer | blocks computed 57.2% | wrong skips 0
+[G2048] 1295s VAL r=[0, 32] | acc 94.53% | on 21.9/2.6% | computed 100.0/8.8% | mults 185k of 4319k = 23.3x fewer | blocks computed 54.9% | wrong skips 0
+[G2048] VAL r=[0, 8] | acc 94.53% | on 21.9/2.6% | computed 100.0/56.3% | mults 561k of 4319k = 7.7x fewer | blocks computed 91.9% | wrong skips 0
+[G2048] VAL r=[0, 32] | acc 94.53% | on 21.9/2.6% | computed 100.0/8.8% | mults 185k of 4319k = 23.3x fewer | blocks computed 54.9% | wrong skips 0
+  [D2048] epoch 7 422s | acc 92.80% | on 27.2/6.8% | computed 100.0/98.3% | mults 1190k of 4319k = 3.6x fewer | blocks computed 100.0% | wrong skips 0
+[D2048] 746s VAL r=[0, 16] | acc 95.15% | on 28.6/7.1% | computed 100.0/98.2% | mults 1246k of 4319k = 3.5x fewer | blocks computed 100.0% | wrong skips 0

@@ -1,0 +1,84 @@
+mnist_n_1024_0       test 98.62 | f32 dense 233.5 zero-skip 59.4 proof 53.0 us | f64 505.3 / 123.3 gap 6e-14 of 41 | MKL batch 26.7
+mnist_g0.03_1024_0   test 98.15 | f32 dense 230.4 zero-skip 17.9 proof 30.1 us | f64 451.4 / 55.2 gap 3e-14 of 23.4 | MKL batch 28.2 | proofs {'off': 8884814, 'bad': 0, 'changed': 0, 'gap': 0.0}
+mnist_g0.03_1024_1   test 98.24 | f32 dense 249.6 zero-skip 17.3 proof 29.2 us | f64 489.5 / 55.5 gap 3e-14 of 21.2 | MKL batch 27.7 | proofs {'off': 9182779, 'bad': 0, 'changed': 0, 'gap': 0.0}
+mnist_n_1024_1       test 98.60 | f32 dense 230.5 zero-skip 55.2 proof 51.8 us | f64 476.0 / 114.0 gap 6e-14 of 43 | MKL batch 27.6
+mnist_g0.03_1024_2   test 98.21 | f32 dense 238.7 zero-skip 18.3 proof 29.7 us | f64 507.9 / 55.2 gap 2e-14 of 20.1 | MKL batch 29.1 | proofs {'off': 9098255, 'bad': 0, 'changed': 0, 'gap': 0.0}
+mnist_n_1024_2       test 98.51 | f32 dense 245.2 zero-skip 56.0 proof 53.6 us | f64 501.5 / 111.6 gap 6e-14 of 40.3 | MKL batch 28.3
+mnist_n_64_0         test 97.21 | f32 dense 2.8 zero-skip 2.5 proof 2.4 us | f64 5.2 / 3.1 gap 2e-14 of 37.4 | MKL batch 1.3
+mnist_n_64_1         test 97.13 | f32 dense 2.6 zero-skip 2.2 proof 2.2 us | f64 5.3 / 3.1 gap 1e-14 of 30.9 | MKL batch 1.0
+mnist_n_64_2         test 97.22 | f32 dense 2.6 zero-skip 2.2 proof 2.2 us | f64 5.6 / 3.5 gap 2e-14 of 30.6 | MKL batch 1.0
+mnist_n_128_0        test 97.71 | f32 dense 5.3 zero-skip 4.3 proof 4.1 us | f64 10.7 / 5.2 gap 2e-14 of 39.5 | MKL batch 2.4
+mnist_n_128_1        test 97.90 | f32 dense 6.0 zero-skip 4.3 proof 4.4 us | f64 10.5 / 5.1 gap 2e-14 of 34.1 | MKL batch 1.9
+mnist_n_128_2        test 97.86 | f32 dense 5.7 zero-skip 4.4 proof 3.9 us | f64 10.4 / 5.1 gap 2e-14 of 33.6 | MKL batch 2.2
+mnist_n_256_0        test 98.29 | f32 dense 13.6 zero-skip 7.5 proof 7.5 us | f64 41.2 / 10.0 gap 3e-14 of 38.9 | MKL batch 4.4
+mnist_n_256_1        test 98.16 | f32 dense 11.9 zero-skip 6.7 proof 6.8 us | f64 36.9 / 9.9 gap 4e-14 of 37.6 | MKL batch 4.3
+mnist_n_256_2        test 98.16 | f32 dense 11.9 zero-skip 6.8 proof 6.9 us | f64 40.8 / 10.1 gap 3e-14 of 41.1 | MKL batch 4.9
+mnist_n_512_0        test 98.40 | f32 dense 66.5 zero-skip 15.4 proof 15.2 us | f64 139.3 / 36.2 gap 5e-14 of 39 | MKL batch 11.4
+mnist_n_512_1        test 98.36 | f32 dense 66.5 zero-skip 14.6 proof 14.6 us | f64 136.1 / 35.0 gap 5e-14 of 42.2 | MKL batch 10.1
+mnist_n_512_2        test 98.49 | f32 dense 64.4 zero-skip 15.0 proof 14.6 us | f64 151.3 / 38.0 gap 4e-14 of 42.2 | MKL batch 10.3
+mnist_g0.03_1024_0   proofs in layers [] | test: full 207.2 -> 18.3 us (11.3x) | f64 469 -> 42.3 us (11.1x) gap 4e-14 | train-image times {'(32, 32)': 30.9, '(32, 0)': 22.7, '(0, 32)': 23.8, '(0, 0)': 18.4}
+mnist_g0.03_1024_1   proofs in layers [] | test: full 239.8 -> 17.7 us (13.5x) | f64 524 -> 43.4 us (12.1x) gap 3e-14 | train-image times {'(32, 32)': 34.2, '(32, 0)': 24.2, '(0, 32)': 24.4, '(0, 0)': 18.2}
+mnist_g0.03_1024_2   proofs in layers [] | test: full 209.3 -> 18.0 us (11.6x) | f64 472 -> 41.7 us (11.3x) gap 2e-14 | train-image times {'(32, 32)': 28.1, '(32, 0)': 25.5, '(0, 32)': 24.3, '(0, 0)': 18.6}
+fashion_n_1024_0     test 89.53 | f32 dense 232.3 zero-skip 58.2 proof 55.1 us | f64 468.2 / 128.6 gap 1e-13 of 49.9 | MKL batch 27.8
+fashion_g0.01_1024_0 test 89.35 | f32 dense 218.1 zero-skip 45.2 proof 41.8 us | f64 445.1 / 84.9 gap 4e-14 of 37.8 | MKL batch 28.6 | proofs {'off': 8881131, 'bad': 0, 'changed': 0, 'gap': 0.0}
+fashion_g0.01_1024_1 test 89.05 | f32 dense 227.1 zero-skip 48.6 proof 43.3 us | f64 484.2 / 91.1 gap 5e-14 of 45.7 | MKL batch 27.8 | proofs {'off': 8921151, 'bad': 0, 'changed': 0, 'gap': 0.0}
+fashion_n_1024_1     test 89.51 | f32 dense 219.5 zero-skip 60.0 proof 57.0 us | f64 476.4 / 131.7 gap 7e-14 of 48.1 | MKL batch 29.1
+fashion_g0.01_1024_2 test 89.07 | f32 dense 210.0 zero-skip 45.3 proof 41.9 us | f64 452.7 / 89.6 gap 6e-14 of 40.7 | MKL batch 29.2 | proofs {'off': 9124464, 'bad': 0, 'changed': 0, 'gap': 0.0}
+fashion_n_1024_2     test 89.49 | f32 dense 218.9 zero-skip 61.1 proof 56.3 us | f64 442.3 / 128.2 gap 7e-14 of 45.9 | MKL batch 27.7
+fashion_n_64_0       test 87.48 | f32 dense 2.5 zero-skip 3.0 proof 3.0 us | f64 5.0 / 4.3 gap 2e-14 of 24.4 | MKL batch 1.0
+fashion_n_64_1       test 87.42 | f32 dense 2.5 zero-skip 3.0 proof 2.9 us | f64 6.3 / 4.4 gap 2e-14 of 27.1 | MKL batch 1.0
+fashion_n_64_2       test 87.25 | f32 dense 2.6 zero-skip 3.0 proof 3.0 us | f64 4.9 / 4.3 gap 2e-14 of 24.5 | MKL batch 0.9
+fashion_n_128_0      test 88.39 | f32 dense 5.5 zero-skip 5.1 proof 4.9 us | f64 10.8 / 8.3 gap 2e-14 of 26.5 | MKL batch 1.9
+fashion_n_128_1      test 88.38 | f32 dense 5.5 zero-skip 5.4 proof 5.2 us | f64 10.9 / 7.9 gap 3e-14 of 27.6 | MKL batch 2.1
+fashion_n_128_2      test 88.41 | f32 dense 5.9 zero-skip 5.1 proof 5.1 us | f64 10.4 / 7.8 gap 2e-14 of 33.1 | MKL batch 2.3
+fashion_n_256_0      test 88.94 | f32 dense 12.8 zero-skip 8.7 proof 8.8 us | f64 43.0 / 15.9 gap 3e-14 of 37.2 | MKL batch 4.5
+fashion_n_256_1      test 88.98 | f32 dense 15.1 zero-skip 9.3 proof 8.5 us | f64 40.5 / 16.1 gap 3e-14 of 30.7 | MKL batch 4.6
+fashion_n_256_2      test 89.05 | f32 dense 11.9 zero-skip 8.6 proof 8.9 us | f64 43.1 / 16.6 gap 2e-14 of 37.8 | MKL batch 4.3
+fashion_n_512_0      test 89.47 | f32 dense 65.6 zero-skip 19.8 proof 19.3 us | f64 161.0 / 55.5 gap 5e-14 of 40.7 | MKL batch 10.2
+fashion_n_512_1      test 89.44 | f32 dense 63.3 zero-skip 20.4 proof 19.8 us | f64 149.2 / 54.8 gap 4e-14 of 50 | MKL batch 10.2
+fashion_n_512_2      test 89.51 | f32 dense 60.8 zero-skip 20.4 proof 20.4 us | f64 146.7 / 52.1 gap 3e-14 of 41.2 | MKL batch 10.6
+fashion_g0.01_1024_0 proofs in layers [1] | test: full 213.5 -> 33.7 us (6.3x) | f64 449 -> 65.1 us (6.9x) gap 4e-14 | train-image times {'(32, 32)': 43.0, '(32, 0)': 39.1, '(0, 32)': 53.3, '(0, 0)': 47.0}
+fashion_g0.01_1024_1 proofs in layers [1] | test: full 213.1 -> 34.6 us (6.2x) | f64 443 -> 64.3 us (6.9x) gap 5e-14 | train-image times {'(32, 32)': 41.8, '(32, 0)': 39.8, '(0, 32)': 55.0, '(0, 0)': 46.1}
+fashion_g0.01_1024_2 proofs in layers [1] | test: full 218.1 -> 34.1 us (6.4x) | f64 435 -> 64.1 us (6.8x) gap 6e-14 | train-image times {'(32, 32)': 39.4, '(32, 0)': 36.1, '(0, 32)': 56.5, '(0, 0)': 47.3}
+kmnist_n_1024_0      test 92.79 | f32 dense 220.6 zero-skip 59.8 proof 55.6 us | f64 452.8 / 117.2 gap 8e-14 of 44.5 | MKL batch 28.1
+kmnist_g0.01_1024_0  test 92.01 | f32 dense 228.6 zero-skip 40.0 proof 69.4 us | f64 480.4 / 152.7 gap 4e-14 of 29.7 | MKL batch 28.2 | proofs {'off': 2229280, 'bad': 0, 'changed': 0, 'gap': 0.0}
+kmnist_g0.01_1024_1  test 92.37 | f32 dense 231.2 zero-skip 40.2 proof 67.1 us | f64 450.5 / 141.3 gap 3e-14 of 28.2 | MKL batch 31.3 | proofs {'off': 2384958, 'bad': 0, 'changed': 0, 'gap': 0.0}
+kmnist_n_1024_1      test 92.79 | f32 dense 204.7 zero-skip 63.0 proof 58.7 us | f64 470.1 / 123.4 gap 5e-14 of 42.6 | MKL batch 29.0
+kmnist_g0.01_1024_2  test 92.04 | f32 dense 207.4 zero-skip 37.1 proof 62.7 us | f64 445.1 / 142.5 gap 4e-14 of 30.6 | MKL batch 32.8 | proofs {'off': 2316516, 'bad': 0, 'changed': 0, 'gap': 0.0}
+kmnist_n_1024_2      test 92.58 | f32 dense 201.5 zero-skip 62.9 proof 59.1 us | f64 470.7 / 118.9 gap 6e-14 of 39 | MKL batch 28.8
+kmnist_n_64_0        test 87.14 | f32 dense 2.8 zero-skip 3.5 proof 3.5 us | f64 5.2 / 4.4 gap 2e-14 of 32.7 | MKL batch 1.0
+kmnist_n_64_1        test 86.91 | f32 dense 2.7 zero-skip 3.2 proof 3.1 us | f64 5.1 / 4.2 gap 2e-14 of 24.5 | MKL batch 1.0
+kmnist_n_64_2        test 86.81 | f32 dense 2.8 zero-skip 3.4 proof 3.5 us | f64 5.4 / 4.2 gap 2e-14 of 25.8 | MKL batch 1.0
+kmnist_n_128_0       test 89.77 | f32 dense 5.6 zero-skip 5.1 proof 5.1 us | f64 10.7 / 7.0 gap 3e-14 of 33.3 | MKL batch 2.0
+kmnist_n_128_1       test 89.50 | f32 dense 5.9 zero-skip 5.3 proof 5.0 us | f64 10.4 / 6.7 gap 2e-14 of 33.8 | MKL batch 1.9
+kmnist_n_128_2       test 89.79 | f32 dense 6.2 zero-skip 5.2 proof 5.4 us | f64 11.6 / 7.3 gap 2e-14 of 36.4 | MKL batch 2.0
+kmnist_n_256_0       test 91.24 | f32 dense 16.3 zero-skip 8.4 proof 8.3 us | f64 42.7 / 14.4 gap 4e-14 of 37.7 | MKL batch 4.4
+kmnist_n_256_1       test 90.92 | f32 dense 13.5 zero-skip 8.5 proof 8.2 us | f64 38.5 / 14.0 gap 3e-14 of 39.7 | MKL batch 4.6
+kmnist_n_256_2       test 91.11 | f32 dense 12.8 zero-skip 8.7 proof 8.3 us | f64 43.6 / 14.3 gap 3e-14 of 35 | MKL batch 4.4
+kmnist_n_512_0       test 92.21 | f32 dense 60.1 zero-skip 20.8 proof 19.8 us | f64 142.3 / 47.1 gap 5e-14 of 35.7 | MKL batch 10.6
+kmnist_n_512_1       test 92.04 | f32 dense 57.3 zero-skip 20.7 proof 20.3 us | f64 142.7 / 49.7 gap 4e-14 of 40.8 | MKL batch 10.3
+kmnist_n_512_2       test 91.96 | f32 dense 57.5 zero-skip 21.3 proof 20.7 us | f64 145.4 / 49.4 gap 4e-14 of 35.4 | MKL batch 12.3
+kmnist_g0.01_1024_0  proofs in layers [] | test: full 215.9 -> 37.2 us (5.8x) | f64 442 -> 86.1 us (5.1x) gap 4e-14 | train-image times {'(32, 32)': 58.6, '(32, 0)': 50.9, '(0, 32)': 42.1, '(0, 0)': 34.9}
+kmnist_g0.01_1024_1  proofs in layers [] | test: full 229.1 -> 39.3 us (5.8x) | f64 425 -> 88.0 us (4.8x) gap 3e-14 | train-image times {'(32, 32)': 66.1, '(32, 0)': 57.9, '(0, 32)': 44.0, '(0, 0)': 40.1}
+kmnist_g0.01_1024_2  proofs in layers [] | test: full 204.6 -> 37.8 us (5.4x) | f64 451 -> 84.0 us (5.4x) gap 4e-14 | train-image times {'(32, 32)': 59.0, '(32, 0)': 49.9, '(0, 32)': 43.9, '(0, 0)': 37.3}
+cifar10_n_1024_0     test 51.11 | f32 dense 502.2 zero-skip 436.4 proof 438.4 us | f64 1145.5 / 1059.9 gap 5e-14 of 12.3 | MKL batch 65.1
+cifar10_g0.01_1024_0 test 50.24 | f32 dense 520.8 zero-skip 442.8 proof 36.6 us | f64 1126.4 / 94.5 gap 1e-14 of 13.8 | MKL batch 62.3 | proofs {'off': 16581285, 'bad': 0, 'changed': 0, 'gap': 0.0}
+cifar10_g0.01_1024_1 test 50.64 | f32 dense 569.5 zero-skip 437.7 proof 36.3 us | f64 1189.6 / 98.2 gap 2e-14 of 10.9 | MKL batch 63.2 | proofs {'off': 17105400, 'bad': 0, 'changed': 0, 'gap': 0.0}
+cifar10_n_1024_1     test 51.92 | f32 dense 543.6 zero-skip 438.6 proof 424.6 us | f64 1150.6 / 1001.1 gap 5e-14 of 13 | MKL batch 61.4
+cifar10_g0.01_1024_2 test 49.99 | f32 dense 526.5 zero-skip 448.2 proof 37.8 us | f64 1197.8 / 90.3 gap 1e-14 of 12.1 | MKL batch 62.2 | proofs {'off': 16596373, 'bad': 0, 'changed': 0, 'gap': 0.0}
+cifar10_n_1024_2     test 51.24 | f32 dense 529.5 zero-skip 446.3 proof 440.6 us | f64 1192.8 / 1036.7 gap 6e-14 of 12.4 | MKL batch 63.9
+cifar10_n_64_0       test 48.30 | f32 dense 11.3 zero-skip 13.5 proof 14.0 us | f64 28.3 / 29.1 gap 5e-14 of 12.1 | MKL batch 3.8
+cifar10_n_64_1       test 48.16 | f32 dense 11.1 zero-skip 14.0 proof 13.6 us | f64 25.1 / 26.7 gap 8e-14 of 10.2 | MKL batch 4.2
+cifar10_n_64_2       test 48.52 | f32 dense 10.4 zero-skip 14.0 proof 13.4 us | f64 26.2 / 24.8 gap 4e-14 of 10.1 | MKL batch 4.1
+cifar10_n_128_0      test 50.09 | f32 dense 24.4 zero-skip 27.8 proof 25.5 us | f64 88.9 / 111.2 gap 3e-14 of 10.4 | MKL batch 7.4
+cifar10_n_128_1      test 50.10 | f32 dense 28.3 zero-skip 29.5 proof 26.3 us | f64 90.9 / 112.5 gap 4e-14 of 11.1 | MKL batch 7.1
+cifar10_n_128_2      test 49.75 | f32 dense 25.1 zero-skip 28.0 proof 30.2 us | f64 100.3 / 117.9 gap 3e-14 of 10.6 | MKL batch 7.0
+cifar10_n_256_0      test 50.83 | f32 dense 91.9 zero-skip 112.8 proof 109.6 us | f64 193.4 / 243.4 gap 4e-14 of 11.5 | MKL batch 13.8
+cifar10_n_256_1      test 50.37 | f32 dense 86.9 zero-skip 109.6 proof 101.8 us | f64 197.4 / 244.7 gap 4e-14 of 10.2 | MKL batch 13.7
+cifar10_n_256_2      test 50.90 | f32 dense 88.3 zero-skip 114.8 proof 106.2 us | f64 187.7 / 238.6 gap 4e-14 of 12.1 | MKL batch 14.2
+cifar10_n_512_0      test 51.20 | f32 dense 207.4 zero-skip 248.9 proof 234.4 us | f64 465.4 / 449.6 gap 4e-14 of 11 | MKL batch 28.3
+cifar10_n_512_1      test 50.96 | f32 dense 208.7 zero-skip 252.7 proof 245.3 us | f64 426.8 / 445.3 gap 5e-14 of 13.6 | MKL batch 28.6
+cifar10_n_512_2      test 51.59 | f32 dense 208.7 zero-skip 262.0 proof 243.2 us | f64 446.4 / 441.2 gap 4e-14 of 12.9 | MKL batch 28.6
+cifar10_g0.01_1024_0 proofs in layers [1, 2] | test: full 509.3 -> 35.3 us (14.4x) | f64 1163 -> 85.3 us (13.6x) gap 1e-14 | train-image times {'(32, 32)': 38.8, '(32, 0)': 42.0, '(0, 32)': 466.0, '(0, 0)': 415.4}
+cifar10_g0.01_1024_1 proofs in layers [1] | test: full 493.4 -> 33.6 us (14.7x) | f64 1094 -> 66.5 us (16.4x) gap 2e-14 | train-image times {'(32, 32)': 43.1, '(32, 0)': 40.5, '(0, 32)': 429.4, '(0, 0)': 409.6}
+cifar10_g0.01_1024_2 proofs in layers [1] | test: full 470.2 -> 32.0 us (14.7x) | f64 1149 -> 70.8 us (16.2x) gap 1e-14 | train-image times {'(32, 32)': 47.3, '(32, 0)': 34.9, '(0, 32)': 437.4, '(0, 0)': 439.8}

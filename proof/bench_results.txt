@@ -1,0 +1,18 @@
+[D256] TEST | acc 92.28% | on 49.5/50.1% | computed 100.0/98.8% | mults 42k of 81k = 1.9x fewer | blocks computed 100.0% | wrong skips 0
+    {"bits":32,"dense_us":4.80,"zeroskip_us":3.07,"guarded_us":3.93,"gap_zeroskip":5.34e-05,"gap_guarded":6.10e-05,"max_out":149,"computed_frac":0.9877,"lines_per_input":2030}
+    {"bits":64,"dense_us":7.65,"zeroskip_us":4.13,"guarded_us":6.14,"gap_zeroskip":1.14e-13,"gap_guarded":1.14e-13,"max_out":149,"computed_frac":0.9877,"lines_per_input":4059}
+[D512] TEST | acc 94.42% | on 41.7/25.4% | computed 100.0/98.1% | mults 126k of 293k = 2.3x fewer | blocks computed 100.0% | wrong skips 0
+    {"bits":32,"dense_us":13.28,"zeroskip_us":6.30,"guarded_us":8.32,"gap_zeroskip":6.10e-05,"gap_guarded":6.10e-05,"max_out":159,"computed_frac":0.9811,"lines_per_input":6834}
+    {"bits":64,"dense_us":48.10,"zeroskip_us":14.75,"guarded_us":26.59,"gap_zeroskip":1.14e-13,"gap_guarded":9.95e-14,"max_out":159,"computed_frac":0.9811,"lines_per_input":13642}
+[D1024] TEST | acc 95.34% | on 34.2/11.4% | computed 100.0/97.3% | mults 384k of 1111k = 2.9x fewer | blocks computed 99.6% | wrong skips 0
+    {"bits":32,"dense_us":152.74,"zeroskip_us":41.43,"guarded_us":66.08,"gap_zeroskip":7.63e-05,"gap_guarded":6.87e-05,"max_out":173,"computed_frac":0.9734,"lines_per_input":22346}
+    {"bits":64,"dense_us":291.33,"zeroskip_us":111.85,"guarded_us":145.41,"gap_zeroskip":1.14e-13,"gap_guarded":1.14e-13,"max_out":173,"computed_frac":0.9734,"lines_per_input":44513}
+[D2048] TEST | acc 95.23% | on 28.6/7.1% | computed 100.0/98.2% | mults 1246k of 4319k = 3.5x fewer | blocks computed 99.5% | wrong skips 0
+    {"bits":32,"dense_us":550.68,"zeroskip_us":182.66,"guarded_us":241.71,"gap_zeroskip":5.34e-05,"gap_guarded":5.34e-05,"max_out":134,"computed_frac":0.9825,"lines_per_input":74557}
+    {"bits":64,"dense_us":1171.29,"zeroskip_us":338.83,"guarded_us":467.71,"gap_zeroskip":9.95e-14,"gap_guarded":9.95e-14,"max_out":134,"computed_frac":0.9825,"lines_per_input":148724}
+[G1024] TEST | acc 95.00% | on 16.2/6.4% | computed 100.0/20.9% | mults 67k of 1111k = 16.5x fewer | blocks computed 40.0% | wrong skips 0
+    {"bits":32,"dense_us":118.06,"zeroskip_us":11.86,"guarded_us":9.26,"gap_zeroskip":2.29e-05,"gap_guarded":2.67e-05,"max_out":111,"computed_frac":0.2092,"lines_per_input":3976}
+    {"bits":64,"dense_us":261.55,"zeroskip_us":36.44,"guarded_us":22.49,"gap_zeroskip":4.26e-14,"gap_guarded":5.68e-14,"max_out":111,"computed_frac":0.2092,"lines_per_input":6656}
+[G2048] TEST | acc 94.64% | on 21.8/2.6% | computed 100.0/8.8% | mults 186k of 4319k = 23.2x fewer | blocks computed 20.6% | wrong skips 0
+    {"bits":32,"dense_us":566.03,"zeroskip_us":129.24,"guarded_us":41.94,"gap_zeroskip":3.05e-05,"gap_guarded":3.05e-05,"max_out":82.8,"computed_frac":0.0885,"lines_per_input":10964}
+    {"bits":64,"dense_us":1178.55,"zeroskip_us":268.29,"guarded_us":81.56,"gap_zeroskip":5.68e-14,"gap_guarded":4.97e-14,"max_out":82.8,"computed_frac":0.0885,"lines_per_input":18410}
