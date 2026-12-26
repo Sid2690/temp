@@ -1,0 +1,671 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+
+
+\definecolor{off}{HTML}{8A8F98}
+\definecolor{on}{HTML}{C8641B}
+\definecolor{lead}{HTML}{2F5D8A}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\relu}{\mathrm{ReLU}}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pos}[1]{[#1]_{+}}
+
+\lstset{language=Python,basicstyle=\ttfamily\fontsize{8.2}{9.6}\selectfont,keywordstyle=\color{lead}\bfseries,
+  commentstyle=\color{off},stringstyle=\color{on},columns=fullflexible,keepspaces=true,showstringspaces=false,
+  frame=lines,framerule=0.4pt,rulecolor=\color{off},aboveskip=8pt,belowskip=8pt}
+
+\setlist{itemsep=3pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+\begin{center}
+  {\LARGE\bfseries Proof-Guarded Inference, Version 2\par}\vspace{6pt}
+  {\large Read the most important part first, and stop when the rest cannot matter\par}\vspace{10pt}
+  % {\large Your name here\par}\vspace{6pt}
+  {December 2026\par}
+\end{center}
+
+\begin{abstract}
+\noindent
+A ReLU layer computes many numbers and then replaces every negative one with zero.
+We avoid most of that wasted work without changing the answer.
+The calculation of each neuron is put in order of importance: the leading digits of the weights come first, or the coarse content of the picture.
+After the first part we compute a \emph{ceiling}, a value the neuron cannot exceed whatever the unread part contains.
+If the ceiling is zero or less, the output is exactly zero and we stop.
+Otherwise we read the rest and add it to what we already have, so the early work is not wasted.
+The weights are stored once, in no more memory than an ordinary network needs, apart from a few numbers per neuron.
+The method works on ordinary networks, and a gentle form of training makes it faster still.
+This document derives the ceilings, works through complete examples by hand, and explains the algorithm, the training, the rounding and the limits.
+\end{abstract}
+
+%======================================================================
+\section{The idea in plain words}
+
+A ReLU layer computes $n$ values $h_1,\dots,h_n$, one per neuron, and outputs $\max(h_i,0)$.
+Each value costs a full dot product with the input. Whenever $h_i$ is negative, that work only produced a zero.
+
+Suppose you add up a long bill and only want to know whether the total is above zero.
+You would start with the large amounts. If they already come to $-500$ and the remaining items cannot add up to more than $+20$, you can stop. The total is certainly negative, even though you do not know its exact value.
+
+We do the same with every neuron.
+\begin{enumerate}
+  \item \textbf{Read the most important part} of the neuron's calculation.
+  \item \textbf{Bound the rest.} Work out how much the unread part could add at most. This gives a \emph{ceiling} for $h_i$.
+  \item \textbf{Stop or continue.} If the ceiling is $\le 0$, the output is exactly $0$. Otherwise read the rest and add it to what is already there.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex,box/.style={draw,rounded corners=2pt,align=center,inner sep=6pt,minimum height=1.2cm}]
+  \node[box] (x) {input $x$};
+  \node[box,draw=lead,text=lead,right=0.9cm of x] (g) {read the important\\part of every neuron};
+  \node[box,draw=lead,text=lead,right=0.9cm of g] (u) {ceiling $u_i$};
+  \node[box,draw=off,text=off!70!black,above right=0.1cm and 1.5cm of u] (s) {output is exactly $0$\\the rest is never read};
+  \node[box,draw=on,text=on!85!black,below right=0.1cm and 1.5cm of u] (f) {read the rest\\and add it};
+  \draw[->] (x)--(g); \draw[->] (g)--(u);
+  \draw[->,off!70!black] (u.east) -- node[above left=-1pt and -4pt]{$u_i\le 0$} (s.west);
+  \draw[->,on!85!black] (u.east) -- node[below left=-1pt and -4pt]{$u_i>0$} (f.west);
+  \draw[->,lead,dashed] (g.south) |- node[pos=0.72,below]{the partial result is kept} (f.south west);
+\end{tikzpicture}
+\caption{One layer. The first reading (blue) is not a separate guess. It is the beginning of the real calculation, and it is kept (dashed arrow).}
+\label{fig:pipeline}
+\end{figure}
+
+What counts as ``the most important part''? We use two orders. Each layer uses whichever is faster.
+\begin{itemize}
+  \item \textbf{Leading digits first} (Section~\ref{sec:digits}). In $3.14159$, the $3$ says more than the last $9$. We read the first 8 bits of every weight, and the other 16 bits only when needed. This suits many kinds of input.
+  \item \textbf{Coarse picture first} (Section~\ref{sec:coarse}). Most of a photo's content is in its broad shapes and colours. We read those first and the fine detail later, as JPEG does. This suits large photos.
+\end{itemize}
+
+%======================================================================
+\section{Setting and notation}
+
+The input is $x\in\R^d$. Neuron $i$ has weights $w_i\in\R^d$ and a bias $b_i$, and
+\[
+  h_i=w_i\cdot x+b_i,\qquad \text{output}_i=\relu(h_i)=\max(h_i,0).
+\]
+We write $\norm{\cdot}$ for the length of a vector. Everything rests on one classical fact, the Cauchy--Schwarz inequality: \emph{a dot product is never larger than the product of the two lengths}, $a\cdot b\le\norm{a}\,\norm{b}$.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Meaning & Stored or computed\\
+\midrule
+$\sigma_i$ & scale of neuron $i$: one step of its leading digits & stored, 1 number\\
+$q_{ij}$ & leading part of $w_{ij}$: a whole number, $-127$ to $127$ & stored, 8 bits\\
+$r_{ij}$ & rest of $w_{ij}$, between $-\tfrac12$ and $\tfrac12$ & stored, 16 bits\\
+$E_i=\sigma_i\norm{r_i}$ & length of everything the leading digits leave out & stored, 1 number\\
+$Q_i=q_i\cdot x$ & dot product with the leading digits only & computed, all neurons\\
+$u_i$ & ceiling of neuron $i$ & computed, all neurons\\
+\bottomrule
+\end{tabular}
+\caption{Notation for ``leading digits first''. The coarse-first order has its own symbols in Section~\ref{sec:coarse}.}
+\label{tab:notation}
+\end{table}
+
+%======================================================================
+\section{Leading digits first}
+\label{sec:digits}
+
+\subsection{Splitting a weight into two parts}
+
+Take the largest weight of neuron $i$ in absolute value and divide it by $127$. That is the neuron's scale $\sigma_i$.
+Every weight is then a whole number of steps plus a rest:
+\begin{equation}
+  w_{ij}=\sigma_i\,(q_{ij}+r_{ij}),\qquad q_{ij}=\text{nearest whole number to }w_{ij}/\sigma_i,\qquad |r_{ij}|\le\tfrac12 .
+  \label{eq:split}
+\end{equation}
+The leading part $q_{ij}$ fits in 8 bits. The rest is stored in 16 bits, as a whole number divided by $65{,}536$.
+Together they take 3 bytes. An ordinary 32-bit weight takes 4.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,x=0.36cm,y=0.72cm]
+  \node[anchor=east] at (-0.6,2.5) {ordinary weight};
+  \draw[fill=off!18] (0,2) rectangle (32,3); \node at (16,2.5) {32 bits, always read};
+  \node[anchor=east] at (-0.6,0.5) {our weight};
+  \draw[fill=lead!25] (0,0) rectangle (8,1); \node at (4,0.5) {$q$: 8 bits};
+  \draw[fill=on!20] (8,0) rectangle (24,1); \node at (16,0.5) {$r$: 16 bits};
+  \draw[dashed,off] (24,0) rectangle (32,1); \node[off!80!black] at (28,0.5) {saved};
+  \node[lead,align=center] at (4,-0.75) {read for\\every neuron}; \node[on!85!black,align=center] at (16,-0.75) {read only if the\\ceiling is above zero};
+\end{tikzpicture}
+\caption{How one weight is stored. All leading parts lie together in memory, and all rests lie together elsewhere, so the first reading never touches the rests.}
+\label{fig:bits}
+\end{figure}
+
+\paragraph{Does this change the network?} Only at the level of rounding. The stored weight differs from the original by at most about $2^{-24}$ of the neuron's largest weight, which is the precision of 32-bit numbers. From here on, ``the network'' means the network with the stored weights.
+
+\subsection{The ceiling}
+
+Put \eqref{eq:split} into the dot product:
+\begin{equation}
+  h_i=\underbrace{\sigma_i\,Q_i+b_i}_{\text{known after the first reading}}+\underbrace{\sigma_i\,r_i\cdot x}_{\text{unread}} .
+  \label{eq:two}
+\end{equation}
+By Cauchy--Schwarz, the unread part is at most $\sigma_i\norm{r_i}\norm{x}=E_i\norm{x}$. This gives the ceiling
+\begin{equation}
+  u_i=\sigma_i\,Q_i+b_i+E_i\,\norm{x}.
+  \label{eq:ceiling}
+\end{equation}
+
+\begin{theorem}[The ceiling is safe]\label{thm:safe}
+For every input $x$, $h_i\le u_i$. So if $u_i\le0$, then $\relu(h_i)=0$ exactly.
+\end{theorem}
+\begin{proof}
+Equation \eqref{eq:two} and the Cauchy--Schwarz inequality give $h_i\le u_i$. If $u_i\le0$, then $h_i\le0$ and $\max(h_i,0)=0$.
+\end{proof}
+
+The length $\norm{x}$ is computed once per input and shared by all neurons, and $E_i$ is stored.
+Beyond the first reading, a ceiling therefore costs only a few operations.
+The theorem holds for every input, not only for inputs like the training data. Unusual inputs can make the method slower, but not wrong.
+
+\subsection{Finishing without waste}
+
+If $u_i>0$, we read the rests of that one neuron and complete \eqref{eq:two}:
+\[
+  h_i=\sigma_i\,\big(Q_i+r_i\cdot x\big)+b_i .
+\]
+$Q_i$ is already there. For pictures it can even be computed without any rounding.
+Pixels are whole numbers $p_j$ from $0$ to $255$ with $x_j=p_j/255$, so $q_i\cdot p$ is a sum of products of whole numbers, which a computer adds exactly.
+The same holds for the rests, since they too are stored as whole numbers. Rounding enters only in the last few steps.
+
+\paragraph{Inputs that are not bytes.} The inputs of a hidden layer are real numbers $x_j\ge0$. For the first reading we round them to 256 levels, $x=\hat x+\delta$, and count what the rounding could hide:
+\[
+  u_i=\sigma_i\,q_i\cdot\hat x+b_i+\sigma_i\norm{q_i}\,\norm{\delta}+E_i\norm{x}.
+\]
+The extra term is again Cauchy--Schwarz, now for $q_i\cdot\delta$. Survivors are computed from the exact input and both parts of the weights.
+
+\subsection{Why the ceiling is so sharp}
+
+The gap between ceiling and true value is
+\begin{equation}
+  u_i-h_i=E_i\norm{x}\,(1-\cos\theta)\ \in\ [\,0,\ 2E_i\norm{x}\,],
+  \label{eq:gap}
+\end{equation}
+where $\theta$ is the angle between $r_i$ and $x$. So everything depends on how small $E_i$ is.
+If the rests are spread evenly between $-\tfrac12$ and $\tfrac12$, their average square is $\tfrac1{12}$, and
+\begin{equation}
+  E_i\approx\sigma_i\sqrt{d/12},\qquad \sigma_i=\frac{\max_j|w_{ij}|}{127}.
+  \label{eq:typical}
+\end{equation}
+In the image networks we trained, $E_i$ was about $1\%$ of the length of $w_i$.
+Eight bits leave very little unread, so few neurons are left in doubt. This is true for ordinary networks, with no special training.
+
+%======================================================================
+\section{A complete example by hand}
+\label{sec:example}
+
+To keep it readable, we use decimal digits instead of bits. The leading part is a whole number, the rest is one decimal, and every scale is $\sigma_i=1$.
+There are $d=4$ inputs and $n=4$ neurons. The output adds the results: $y=1\cdot o_1+2\cdot o_2-1\cdot o_3+3\cdot o_4+1$.
+
+\subsection{Before any input: split the weights once}
+
+\begin{center}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}cllllr@{}}
+\toprule
+$i$ & weights $w_i$ & leading part $q_i$ & rest $r_i$ & $E_i=\norm{r_i}$ & $b_i$\\
+\midrule
+1 & $(-1.9,\,0.9,\,3.1,\,-0.9)$ & $(-2,\,1,\,3,\,-1)$ & $(0.1,\,-0.1,\,0.1,\,0.1)$ & $\sqrt{0.04}=0.2$ & $0.5$\\
+2 & $(2.3,\,-1,\,0,\,0.6)$ & $(2,\,-1,\,0,\,1)$ & $(0.3,\,0,\,0,\,-0.4)$ & $\sqrt{0.25}=0.5$ & $-1$\\
+3 & $(0.6,\,-2,\,1.6,\,-0.2)$ & $(1,\,-2,\,2,\,0)$ & $(-0.4,\,0,\,-0.4,\,-0.2)$ & $\sqrt{0.36}=0.6$ & $-0.5$\\
+4 & $(-0.8,\,0.4,\,3.6,\,-1)$ & $(-1,\,0,\,4,\,-1)$ & $(0.2,\,0.4,\,-0.4,\,0)$ & $\sqrt{0.36}=0.6$ & $1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{An input arrives: \texorpdfstring{$x=(2,1,0,2)$}{x = (2,1,0,2)}}
+
+\paragraph{Step 1. Length of the input.} $\norm{x}=\sqrt{4+1+0+4}=3$. This is needed once, for all neurons.
+
+\paragraph{Step 2. Leading digits only.}
+\begin{align*}
+Q_1&=-2\cdot2+1\cdot1+3\cdot0-1\cdot2=-5, & Q_2&=2\cdot2-1\cdot1+0\cdot0+1\cdot2=5,\\
+Q_3&=1\cdot2-2\cdot1+2\cdot0+0\cdot2=0, & Q_4&=-1\cdot2+0\cdot1+4\cdot0-1\cdot2=-4 .
+\end{align*}
+
+\paragraph{Step 3. The ceilings.} The formula is $u_i=Q_i+b_i+E_i\norm{x}$.
+\begin{align*}
+u_1&=-5+0.5+0.2\cdot3=-3.9 &&\Rightarrow\ \text{proven off, stop}\\
+u_2&=\phantom{-}5-1+0.5\cdot3=\phantom{-}5.5 &&\Rightarrow\ \text{continue}\\
+u_3&=\phantom{-}0-0.5+0.6\cdot3=\phantom{-}1.3 &&\Rightarrow\ \text{continue}\\
+u_4&=-4+1+0.6\cdot3=-1.2 &&\Rightarrow\ \text{proven off, stop}
+\end{align*}
+
+\paragraph{Step 4. Read the rests of neurons 2 and 3 and add them.}
+\begin{align*}
+r_2\cdot x&=0.3\cdot2-0.4\cdot2=-0.2, & h_2&=5-0.2-1=3.8 &&\Rightarrow\ o_2=3.8\\
+r_3\cdot x&=-0.4\cdot2-0.2\cdot2=-1.2, & h_3&=0-1.2-0.5=-1.7 &&\Rightarrow\ o_3=0
+\end{align*}
+Neuron 3 was a \emph{false alarm}: its ceiling was positive, but it turned out to be off. That costs time and does no harm.
+
+\paragraph{Step 5. Finish.} $y=1\cdot0+2\cdot3.8-1\cdot0+3\cdot0+1=\mathbf{8.6}$.
+
+\subsection{Check}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,x=0.80cm,y=0.78cm]
+  \fill[off!10] (-5.8,0.35) rectangle (0,4.65);
+  \draw[->] (-5.8,0.35)--(6.4,0.35);
+  \foreach \v in {-5,-4,...,6} \draw (\v,0.35)--(\v,0.25) node[below,font=\footnotesize]{$\v$};
+  \draw[thick,dashed] (0,0.35)--(0,4.65) node[above]{zero};
+  \foreach \i/\y/\a/\b/\h/\c/\t in {1/4/-5.1/-3.9/-4.2/off/{ceiling $-3.9$: stop},2/3/2.5/5.5/3.8/on/{ceiling $5.5$: continue},3/2/-2.3/1.3/-1.7/on/{ceiling $1.3$: continue},4/1/-4.8/-1.2/-2.2/off/{ceiling $-1.2$: stop}}{
+    \node[anchor=east] at (-6.0,\y) {neuron \i};
+    \draw[\c,line width=5pt,opacity=0.55] (\a,\y)--(\b,\y);
+    \draw[\c,very thick] (\b,\y-0.24)--(\b,\y+0.24);
+    \fill[black] (\h,\y) circle (2.3pt);
+    \node[anchor=west,\c!80!black] at (6.6,\y) {\t};
+  }
+\end{tikzpicture}
+\caption{What is known after the leading digits. Each bar shows every value the neuron could still have. The tick at its right end is the ceiling, and the dot is the true value. Neurons 1 and 4 lie entirely below zero, so their rests are never read.}
+\label{fig:ranges}
+\end{figure}
+
+The full weights give $h=(-4.2,\,3.8,\,-1.7,\,-2.2)$, and $y=2\cdot3.8+1=8.6$: the same answer.
+
+\paragraph{Why not simply round the weights?} Using the leading digits alone gives neuron 2 the value $5-1=4$, and the final answer $9$ instead of $8.6$.
+We read the same leading digits, but we use them only to decide what can be skipped. The answer itself contains every digit.
+
+\paragraph{How much was read?} At 1 byte per leading part and 2 bytes per rest, we read $16\cdot1+8\cdot2=32$ bytes. The ordinary calculation reads $16\cdot4=64$. Even this tiny example saves half.
+
+%======================================================================
+\section{Coarse picture first}
+\label{sec:coarse}
+
+\subsection{A change of coordinates that loses nothing and stores almost nothing}
+
+Neighbouring pixels in a photo are usually similar. The \emph{cosine transform}, which JPEG also uses, exploits this. It replaces the pixels by coefficients. The first ones describe broad areas of light and colour, and the later ones describe finer and finer detail.
+
+Write the transform as a matrix $C$. Its rows have length one and are at right angles to each other, so $C\T C=I$ and nothing is lost. For the transformed input $y=Cx$ and the transformed weights $v_i=Cw_i$,
+\[
+  v_i\cdot y=w_i\cdot(C\T C)\,x=w_i\cdot x .
+\]
+So we may store $v_i$ instead of $w_i$ and compute exactly the same network from $y$.
+Three facts make this practical:
+\begin{itemize}
+  \item \textbf{No large matrix is stored.} For a $32\times32$ picture $X$, the transform is $D\,X\,D\T$ with one small $32\times32$ table $D$, shared by all neurons and colours.
+  \item \textbf{It is fast.} It is computed once per picture, not once per neuron.
+  \item \textbf{The content moves to the front.} In the CIFAR-10 photos, 64 of the 3,072 coefficients carry about $86\%$ of the variation. 64 single pixels carry about $3\%$.
+\end{itemize}
+
+\subsection{Ceilings that sharpen step by step}
+
+Sort the coefficients by their average strength on training pictures and cut them into groups $G_1,G_2,\dots,G_K$. We use 64, 64, 128, 256, 512, 1024 and 1024 coefficients.
+After reading the first $k$ groups we know the partial sum
+\[
+  p_i^{(k)}=b_i+\sum_{g\le k}\ \sum_{j\in G_g}v_{ij}\,y_j .
+\]
+Let $\omega_{ig}$ be the length of neuron $i$'s weights in group $g$ (stored) and $\chi_g$ the length of the input in group $g$ (computed once per picture). The ceiling after $k$ groups is
+\begin{equation}
+  u_i^{(k)}=p_i^{(k)}+\sum_{g>k}\omega_{ig}\,\chi_g .
+  \label{eq:groups}
+\end{equation}
+
+\begin{theorem}[Every one of these ceilings is safe]\label{thm:groups}
+For every input and every $k$, $h_i\le u_i^{(k)}$. If $u_i^{(k)}\le0$, then $\relu(h_i)=0$ and the remaining groups need not be read.
+\end{theorem}
+\begin{proof}
+$h_i-p_i^{(k)}$ is the sum of the dot products over the unread groups. By Cauchy--Schwarz, the one for group $g$ is at most $\omega_{ig}\chi_g$.
+\end{proof}
+
+After each group, more neurons drop out and the ceilings of the others become sharper. After the last group, $u_i^{(K)}=h_i$: the calculation is complete, and no part of it was repeated.
+
+\paragraph{Using the average picture.} The unread part can be split into an average, known in advance, and a deviation from it. We store the average's contribution as one number per neuron and stage, and measure $\chi_g$ on the deviation only. The theorem still holds, and the ceilings usually become sharper.
+
+\subsection{A small example}
+
+Take a picture of four pixels, $x=(7,5,3,5)$, and the simplest transform of this kind:
+\[
+  c_1=\tfrac12(1,1,1,1),\quad c_2=\tfrac12(1,1,-1,-1),\quad c_3=\tfrac12(1,-1,-1,1),\quad c_4=\tfrac12(1,-1,1,-1).
+\]
+The coefficients are $y=(10,\,2,\,2,\,0)$. Nothing is lost: $\norm{x}^2=49+25+9+25=108$ and $\norm{y}^2=100+4+4+0=108$.
+But now almost everything is in the first number. We read the group $\{1,2\}$ first and the group $\{3,4\}$ later. The unread input has length $\chi_2=\sqrt{2^2+0^2}=2$.
+
+\paragraph{Neuron A,} with transformed weights $v=(-1,\,1\,|\,1.2,\,1.6)$ and bias $0$. The unread weights have length $\omega_2=\sqrt{1.44+2.56}=2$.
+\[
+  p=-1\cdot10+1\cdot2=-8,\qquad u=-8+2\cdot2=-4\le0 .
+\]
+It is proven off after two of four numbers. (Its true value is $-8+1.2\cdot2+1.6\cdot0=-5.6$.)
+
+\paragraph{Neuron B,} with $v=(0.5,\,-1\,|\,0,\,1)$ and bias $-2$. The unread weights have length $\omega_2=1$.
+\[
+  p=0.5\cdot10-1\cdot2-2=1,\qquad u=1+1\cdot2=3>0 .
+\]
+We continue from $p$: $h=1+0\cdot2+1\cdot0=1$, so the neuron is on with value $1$.
+
+%======================================================================
+\section{The full algorithm}
+\label{sec:algorithm}
+
+\subsection{Choosing the order for each layer}
+
+Every layer can be stored in one of three ways: leading digits first, coarse picture first (for the first layer, on photos), or as an ordinary layer that skips zero inputs.
+After training we time all of them on training inputs and keep the fastest. All three give the same answer to machine precision, so this choice affects only speed.
+
+\begin{algorithm}[H]
+\caption{Inference for one input}
+\label{alg:inference}
+\begin{algorithmic}[1]
+\Require input $x$
+\For{each hidden layer}
+  \State $o\gets(0,\dots,0)$
+  \If{the layer reads leading digits first}
+    \State compute $\norm{x}$ and $Q_i=q_i\cdot x$ for all $i$ \Comment{8 bits per weight}
+    \State $S\gets\{\,i:\ \sigma_iQ_i+b_i+E_i\norm{x}>0\,\}$ \Comment{the survivors}
+    \For{$i\in S$}
+      \State $o_i\gets\max\big(\sigma_i(Q_i+r_i\cdot x)+b_i,\,0\big)$ \Comment{the other 16 bits}
+    \EndFor
+  \ElsIf{the layer reads the coarse picture first}
+    \State $y\gets Cx$;\quad $\chi_g\gets$ length of $y$ in each group;\quad $p_i\gets b_i$;\quad $S\gets$ all neurons
+    \For{$k=1,\dots,K$}
+      \State $p_i\gets p_i+\sum_{j\in G_k}v_{ij}y_j$ for $i\in S$
+      \State remove from $S$ every $i$ with $p_i+\sum_{g>k}\omega_{ig}\chi_g\le0$
+    \EndFor
+    \State $o_i\gets p_i$ for $i\in S$
+  \Else
+    \State $o\gets\max(Wx+b,\,0)$, using only the nonzero entries of $x$
+  \EndIf
+  \State $x\gets o$
+\EndFor
+\State \Return $W_{\text{out}}\,x+b_{\text{out}}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{theorem}[The whole network is exact]
+In exact arithmetic, Algorithm~\ref{alg:inference} returns the same output as computing every neuron in full, for every input and any number of layers.
+\end{theorem}
+\begin{proof}
+By induction over the layers. The first layer receives the correct input. If a layer receives the correct input, every neuron it stops early has the correct output $0$ by Theorem~\ref{thm:safe} or~\ref{thm:groups}, and every other neuron is computed completely. So the next layer receives the correct input too.
+\end{proof}
+
+\subsection{What it costs: count the bytes}
+
+On a modern processor, large layers spend most of their time waiting for weights to arrive from memory. So we count bytes read, not multiplications.
+Let $s$ be the number of survivors and $k$ the number of nonzero inputs.
+
+\begin{center}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Reading & Bytes & Example: $n=d=1024$, $s=102$\\
+\midrule
+leading digits of all neurons & $n\,d$ & 1,048,576\\
+rests of the survivors & $2\,d\,s$ & 208,896\\
+\midrule
+together & $n\,d+2\,d\,s$ & 1,257,472\\
+ordinary layer & $4\,n\,d$ & 4,194,304\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With one neuron in ten surviving, the layer reads $3.3$ times fewer bytes.
+
+\paragraph{A rule of thumb.} An ordinary layer can also skip zero inputs, and then it reads only $4nk$ bytes. Our layer reads less than that when
+\begin{equation}
+  \frac{s}{n}\;<\;2\,\frac{k}{d}-\frac12 .
+  \label{eq:rule}
+\end{equation}
+If all inputs are nonzero, this always holds. If only a quarter of them are, it never does.
+So the digit order suits layers with \emph{dense} inputs. For layers whose inputs are mostly zero, skipping zeros is already enough, and the algorithm falls back to it.
+The rule is rough: our program also skips groups of zero inputs, and the speed of memory varies.
+
+\paragraph{The coarse order} reads $n\,|G_1|$ weights in its first stage, and after that only the next group of the neurons still alive. In an ordinary network trained on CIFAR-10, the first layer needs about 224,000 weights per photo this way, instead of 3.1 million.
+
+\paragraph{Memory.} Leading digits first needs 3 bytes per weight instead of 4. Coarse first needs the usual 4 bytes. Both add only a few numbers per neuron.
+
+%======================================================================
+\section{Training that helps the check}
+\label{sec:training}
+
+The method works on ordinary networks. Training can make it faster by leaving fewer neurons on, and fewer in doubt.
+
+\subsection{Price the ceiling, not the output}
+
+The usual way to get more zeros is to put a price on the outputs $\relu(h_i)$ during training. That has a side effect.
+It pushes a neuron down only until it reaches zero and then stops, so many neurons end up \emph{just} below zero.
+Their output is zero, but their ceiling is not, and they must be finished anyway.
+
+Neuron 3 of the example shows this. Its value is $-1.7$, so a price on the output is zero and has no gradient. But its ceiling is $+1.3$, so we had to read its rests.
+We therefore price the ceiling itself:
+\begin{equation}
+  \text{loss}=\underbrace{\text{ordinary loss}}_{\text{be accurate}}+\;\lambda\cdot\underbrace{\text{average over the first layer of }\frac{\pos{u_i}}{\norm{w_i}}}_{\text{be easy to rule out}},\qquad \pos{u}=\max(u,0).
+  \label{eq:loss}
+\end{equation}
+
+\paragraph{A smooth ceiling.} The exact $E_i$ jumps whenever a leading digit changes. For training we use its typical size from \eqref{eq:typical}:
+\[
+  u_i^{\text{train}}=h_i+\norm{x}\cdot\frac{\max_j|w_{ij}|}{127}\sqrt{\frac{d}{12}} .
+\]
+This costs almost nothing extra. It also discourages single very large weights, which would make the digit steps coarse. For the coarse order we price the ceiling after the first group.
+
+\paragraph{Only the first layer.} This is where most of the reading happens. Its active neurons are also the next layer's nonzero inputs, so fewer of them make the second layer cheaper as well. The deeper layers stay free to do their job.
+
+\paragraph{Scale-free.} Dividing by $\norm{w_i}$ prevents a trick: the network could otherwise lower the price by shrinking a neuron's weights and enlarging the next layer's, which makes nothing easier.
+
+\subsection{One training step by hand}
+
+Take neuron 3 with the same input. The main part of the gradient of its ceiling is $x$ for the weights and $1$ for the bias. For simplicity we use only that part and leave out the scaling. A step of size $0.1$ gives
+\[
+  w_3=(0.6,-2,1.6,-0.2)-0.1\cdot(2,1,0,2)=(0.4,\,-2.1,\,1.6,\,-0.4),\qquad b_3=-0.6 .
+\]
+Now split the new weights again: $q_3=(0,-2,2,0)$ and $r_3=(0.4,-0.1,-0.4,-0.4)$, so $E_3=\sqrt{0.49}=0.7$ and $Q_3=-2$.
+
+\begin{center}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Neuron 3 & before & after & \\
+\midrule
+true value $h_3$ & $-1.7$ & $-2.7$ & output is $0$ both times\\
+ceiling $u_3=Q_3+b_3+3E_3$ & $+1.3$ & $-0.5$ & \textbf{now proven off: the rests are not read}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For this input the answer is unchanged, and one more neuron can be skipped. Where a neuron is needed, the ordinary loss pushes back.
+
+\subsection{How strong should the price be?}
+
+\begin{algorithm}[H]
+\caption{Training}
+\begin{algorithmic}[1]
+\Require training data, candidate strengths $\lambda$, validation accuracy of ordinary networks
+\For{each candidate $\lambda$}
+  \For{step $t=1,\dots,T$}
+    \State run a batch in the ordinary way, computing every neuron
+    \State $c\gets\min\!\big(1,\;t/(0.3\,T)\big)$ \Comment{raise the price slowly: learn first, simplify later}
+    \State minimise: ordinary loss $+\;c\,\lambda\cdot$ price from \eqref{eq:loss}
+  \EndFor
+  \State measure the validation accuracy
+\EndFor
+\State keep the strongest $\lambda$ whose validation accuracy is at least that of the ordinary networks
+\end{algorithmic}
+\end{algorithm}
+
+The last line is the safeguard against losing accuracy. Validation accuracy varies from run to run, so compare with the average of several ordinary networks, and confirm the choice with a few more training runs.
+
+%======================================================================
+\section{Rounding: what happens on a real computer}
+
+The theorems assume exact arithmetic. Real computers round, so a computed ceiling could be slightly too low. The following shows how little that can do.
+
+\begin{proposition}[Rounding can only cause rounding-sized errors]\label{prop:rounding}
+Suppose the computed ceiling $\hat u_i$ satisfies $\hat u_i\ge u_i-\varepsilon$ for some small $\varepsilon\ge0$. If neuron $i$ is stopped, the error in its output is at most $\varepsilon$.
+\end{proposition}
+\begin{proof}
+Stopping means $\hat u_i\le0$, so $h_i\le u_i\le\hat u_i+\varepsilon\le\varepsilon$. The correct output lies between $0$ and $\varepsilon$, and we returned $0$.
+\end{proof}
+
+To avoid even this, the ceilings are made slightly larger.
+\begin{itemize}
+  \item \textbf{Leading digits, byte inputs.} $Q_i$ is an exact whole number, so only a handful of rounded steps remain: scaling, adding the bias and adding $E_i\norm{x}$. We enlarge $E_i$, $b_i$ and $\norm{x}$ by more than the error those few steps can produce.
+  \item \textbf{Coarse first.} Here the partial sums are ordinary 32-bit sums. We add $2\cdot10^{-4}$ of the product of the two lengths. This is far above the rounding we observe, but it was chosen by hand and is not a formal worst-case bound. Proposition~\ref{prop:rounding} covers what happens if it is ever too small.
+\end{itemize}
+
+\paragraph{``Machine precision'' and ``identical''.} Our program adds the terms in a different order from an ordinary program, and the stored weights differ from the originals in the last digit. The two results agree to 32-bit machine precision, but not necessarily bit for bit.
+
+%======================================================================
+\section{Making it fast on a real processor}
+
+\paragraph{Whole-number instructions.} Many current processors can multiply 64 pairs of 8-bit numbers and add them up in one instruction. For 32-bit numbers it is 16 pairs.
+
+\paragraph{Neurons side by side.} The leading digits of 16 neurons are stored interleaved, so one instruction advances all 16. Groups of four zero inputs are skipped.
+
+\paragraph{Collect, then finish.} All ceilings are computed first. The survivors are then finished four at a time. Their rests are requested from memory early, so they have arrived when they are needed.
+
+\paragraph{Batches.} With many inputs, we take 32 neurons at a time and run them against all inputs before moving on. For small inputs, the leading digits of 32 neurons fit in the processor's fastest cache, so they are fetched from memory once and used many times.
+
+%======================================================================
+\section{When it works and when it does not}
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.46\linewidth}@{\hspace{0.05\linewidth}}>{\raggedright\arraybackslash}p{0.46\linewidth}@{}}
+\toprule
+\textbf{Good conditions} & \textbf{Poor conditions}\\
+\midrule
+Wide layers with dense inputs, such as photos. & Inputs that are mostly zero. Skipping zeros is then enough.\\ \addlinespace[5pt]
+Few neurons are on for each input. & Many neurons are on, so most must be finished.\\ \addlinespace[5pt]
+Layers too large for the fast cache, where reading memory is the bottleneck. & Small layers that already fit in the cache.\\ \addlinespace[5pt]
+The task needs a wide network. & A small network is just as accurate.\\ \addlinespace[5pt]
+Answers must match the original network to machine precision. & Small changes in the answers are acceptable.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The strongest rival.} The last row matters. Rounding all weights to 8 bits and dropping the rests is simpler and needs only a quarter of the memory. In our tests it kept the accuracy, but it changed a small share of the individual predictions.
+Our method is for cases where the answers must stay the same.
+
+\paragraph{Limits.}
+\begin{itemize}
+  \item The activation must be exactly zero over a whole range, as ReLU is. GELU and SiLU are almost never exactly zero, so they give no exact skip.
+  \item The digit order as described needs inputs that are not negative. Inputs with both signs need a small extension, which we have not tested.
+  \item There is no guaranteed speedup. If nothing can be ruled out, everything is read.
+  \item It has been tested on networks with two hidden layers, on one type of processor, in 32-bit precision.
+\end{itemize}
+
+%======================================================================
+\section{What changed from the first version}
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}@{\hspace{0.03\linewidth}}>{\raggedright\arraybackslash}p{0.34\linewidth}@{\hspace{0.03\linewidth}}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+ & \textbf{Version 1} & \textbf{Version 2}\\
+\midrule
+First look & a few stored directions of the input & leading digits, or the coarse picture\\ \addlinespace[4pt]
+After the check & the first look is thrown away and the neuron is computed from scratch & the first look is the start of the answer (for byte inputs and for photos)\\ \addlinespace[4pt]
+Ordinary networks & many neurons stay in doubt & few neurons stay in doubt\\ \addlinespace[4pt]
+Training & strong, on all guarded layers & gentle, on the first layer only\\ \addlinespace[4pt]
+Weights in memory & three copies in our program & one copy\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The central idea is the same in both: compute a guaranteed ceiling, skip what is proven to be zero, and train the network so that the proofs succeed.
+
+%======================================================================
+\section{What is borrowed and what is ours}
+
+\begin{itemize}
+  \item \textbf{High bits first.} Precision Gating~\cite{pg} computes the high bits first, adds the low bits only for important values, and reuses the first part. It decides with a learned threshold, so its results are approximate. We decide with a proof.
+  \item \textbf{Partial sums with a Cauchy--Schwarz bound,} and whole-number upper bounds, are known from exact recommendation search~\cite{fexipro}.
+  \item \textbf{Skipping ReLU outputs with a guaranteed bound} is known for convolutional networks~\cite{wakatsuki,convrelu,snapea}.
+  \item \textbf{Training for tighter bounds} is known in robustness verification~\cite{xiao}.
+  \item \textbf{The cosine transform}~\cite{dct} is the basis of JPEG.
+\end{itemize}
+
+What we have not found in earlier work is the combination: an order of reading in which the first part both \emph{proves} which ReLU neurons are zero and \emph{is} the beginning of the exact answer, together with training on that same per-input ceiling.
+For this version we have searched the literature only briefly. A full search is needed before claiming that it is new.
+
+\begin{thebibliography}{9}
+\small\raggedright\setlength{\itemsep}{1pt}
+\bibitem{pg} Y.~Zhang, R.~Zhao, W.~Hua, N.~Xu, G.~E.~Suh, Z.~Zhang.
+Precision Gating: Improving Neural Network Efficiency with Dynamic Dual-Precision Activations. \emph{ICLR}, 2020.
+\bibitem{fexipro} H.~Li, T.~N.~Chan, M.~L.~Yiu, N.~Mamoulis.
+FEXIPRO: Fast and Exact Inner Product Retrieval in Recommender Systems. \emph{SIGMOD}, 2017.
+\bibitem{wakatsuki} T.~Wakatsuki, S.~Kanai, Y.~Fujiwara.
+Accelerate Inference of CNNs for Video Analysis While Preserving Exactness Exploiting Activation Sparsity. \emph{MLSys}, 2021.
+\bibitem{convrelu} R.~Kong, Y.~Li, Y.~Yuan, L.~Kong.
+ConvReLU++: Reference-based Lossless Acceleration of Conv-ReLU Operations on Mobile CPU. \emph{MobiSys}, 2023.
+\bibitem{snapea} V.~Akhlaghi, A.~Yazdanbakhsh, K.~Samadi, R.~K.~Gupta, H.~Esmaeilzadeh.
+SnaPEA: Predictive Early Activation for Reducing Computation in Deep Convolutional Neural Networks. \emph{ISCA}, 2018.
+\bibitem{xiao} K.~Y.~Xiao, V.~Tjeng, N.~M.~Shafiullah, A.~M\k{a}dry.
+Training for Faster Adversarial Robustness Verification via Inducing ReLU Stability. \emph{ICLR}, 2019.
+\bibitem{dct} N.~Ahmed, T.~Natarajan, K.~R.~Rao.
+Discrete Cosine Transform. \emph{IEEE Transactions on Computers}, 1974.
+\end{thebibliography}
+
+%======================================================================
+\appendix
+\section{The examples as a program}
+\label{app:code}
+
+This short Python program repeats Section~\ref{sec:example}, the training step and the picture example.
+
+\begin{lstlisting}
+import numpy as np
+# ---- Leading digits first (Section 4)
+W = np.array([[-1.9, 0.9, 3.1, -0.9], [2.3, -1, 0, 0.6],
+              [0.6, -2, 1.6, -0.2], [-0.8, 0.4, 3.6, -1]])
+b = np.array([0.5, -1, -0.5, 1])
+v, c = np.array([1, 2, -1, 3]), 1                     # output layer
+x = np.array([2, 1, 0, 2])
+
+def split(W):                                         # once, before any input
+    q = np.rint(W)                                    # leading part
+    r = W - q                                         # rest
+    return q, r, np.sqrt((r**2).sum(-1))              # E = length of the rest
+def layer(W, b, x):
+    q, r, E = split(W)
+    Q = q @ x                                         # step 2: leading digits only
+    u = Q + b + E * np.sqrt(x @ x)                    # steps 1 and 3: ceilings
+    out = np.zeros(len(b))
+    for i in np.flatnonzero(u > 0):                   # step 4: read the rest of the survivors
+        out[i] = max(Q[i] + r[i] @ x + b[i], 0)       #         and add it to Q
+    return out, u
+
+out, u = layer(W, b, x)
+print("ceilings", u.round(3))                         # [-3.9  5.5  1.3 -1.2]
+print("ours    ", round(v @ out + c, 3))              # 8.6
+print("ordinary", round(v @ np.maximum(W @ x + b, 0) + c, 3))             # 8.6
+print("rounded ", round(v @ np.maximum(np.rint(W) @ x + b, 0) + c, 3))     # 9.0
+
+# ---- One training step on the ceiling of neuron 3 (Section 7)
+W[2] -= 0.1 * x
+b[2] -= 0.1
+print("neuron 3 ceiling", layer(W, b, x)[1][2].round(3))    # was 1.3, now -0.5
+
+# ---- Coarse picture first (Section 5)
+C = np.array([[1, 1, 1, 1], [1, 1, -1, -1], [1, -1, -1, 1], [1, -1, 1, -1]]) / 2
+y = C @ np.array([7, 5, 3, 5])                        # [10, 2, 2, 0]
+A, B = np.array([-1, 1, 1.2, 1.6]), np.array([0.5, -1, 0, 1])
+for name, w, bias in (("A", A, 0), ("B", B, -2)):
+    p = w[:2] @ y[:2] + bias                          # first group
+    u = p + np.sqrt(w[2:] @ w[2:]) * np.sqrt(y[2:] @ y[2:])
+    print(name, "ceiling", round(u, 3), "stop" if u <= 0 else "value %g" % (p + w[2:] @ y[2:]))
+\end{lstlisting}
+
+
+\end{document}
+
